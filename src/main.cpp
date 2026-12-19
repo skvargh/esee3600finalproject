@@ -40,7 +40,8 @@ static uint32_t rgb565torgb888(uint16_t color)
     return (r << 16) | (g << 8) | b;
 }
 
-// Copy an RGB565 camera frame into the model's input tensor.
+// Copy an RGB565 camera frame into the model's input tensor. The models were
+// converted with uint8 input and output, so pixels go in as raw 0-255 bytes.
 static void loadFrame(const camera_fb_t *fb, TfLiteTensor *input)
 {
     assert(fb->format == PIXFORMAT_RGB565);
@@ -48,7 +49,7 @@ static void loadFrame(const camera_fb_t *fb, TfLiteTensor *input)
     const uint16_t *pixels = (const uint16_t *)fb->buf;
     const int startx = (fb->width - kInputWidth) / 2;
     const int starty = fb->height - kInputHeight;
-    float *dst = input->data.f;
+    uint8_t *dst = input->data.uint8;
 
     for (int y = 0; y < kInputHeight; y++) {
         for (int x = 0; x < kInputWidth; x++) {
@@ -62,7 +63,7 @@ static void loadFrame(const camera_fb_t *fb, TfLiteTensor *input)
 
 static int argmax(const TfLiteTensor *output)
 {
-    const float *scores = output->data.f;
+    const uint8_t *scores = output->data.uint8;
     int best = 0;
     for (int i = 1; i < kNumClasses; i++) {
         if (scores[i] > scores[best]) best = i;

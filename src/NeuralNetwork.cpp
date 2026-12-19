@@ -39,6 +39,12 @@ NeuralNetwork::NeuralNetwork()
     MicroPrintf("Tensor arena: %d of %d bytes used",
                 interpreter->arena_used_bytes(), kTensorArenaSize);
 
+    // main.cpp reads and writes these tensors as uint8.
+    if (interpreter->input(0)->type != kTfLiteUInt8 ||
+        interpreter->output(0)->type != kTfLiteUInt8) {
+        MicroPrintf("Expected a model with uint8 input and output");
+        return;
+    }
     input = interpreter->input(0);
     output = interpreter->output(0);
 }
