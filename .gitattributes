@@ -1,0 +1,3 @@
+# Keep vendored and generated code out of GitHub's language stats and diffs
+lib/** linguist-vendored
+models/**/*.cc linguist-generated
