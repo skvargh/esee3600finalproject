@@ -28,35 +28,25 @@ U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE, /* 
 
 static NeuralNetwork *g_nn = nullptr;
 
-static uint32_t rgb565torgb888(uint16_t color)
-{
-    uint8_t lb = (color >> 8) & 0xFF;
-    uint8_t hb = color & 0xFF;
-
-    uint32_t r = (lb & 0x1F) << 3;
-    uint32_t g = ((hb & 0x07) << 5) | ((lb & 0xE0) >> 3);
-    uint32_t b = (hb & 0xF8);
-
-    return (r << 16) | (g << 8) | b;
-}
-
 // Copy an RGB565 camera frame into the model's input tensor. The models were
 // converted with uint8 input and output, so pixels go in as raw 0-255 bytes.
 static void loadFrame(const camera_fb_t *fb, TfLiteTensor *input)
 {
     assert(fb->format == PIXFORMAT_RGB565);
 
-    const uint16_t *pixels = (const uint16_t *)fb->buf;
     const int startx = (fb->width - kInputWidth) / 2;
     const int starty = fb->height - kInputHeight;
     uint8_t *dst = input->data.uint8;
 
     for (int y = 0; y < kInputHeight; y++) {
+        const uint8_t *src = fb->buf + 2 * ((starty + y) * fb->width + startx);
         for (int x = 0; x < kInputWidth; x++) {
-            uint32_t rgb = rgb565torgb888(pixels[(starty + y) * fb->width + startx + x]);
-            *dst++ = (rgb >> 16) & 0xFF;
-            *dst++ = (rgb >> 8) & 0xFF;
-            *dst++ = rgb & 0xFF;
+            // High byte first: RRRRRGGG GGGBBBBB
+            uint8_t hb = *src++;
+            uint8_t lb = *src++;
+            *dst++ = hb & 0xF8;
+            *dst++ = ((hb & 0x07) << 5) | ((lb & 0xE0) >> 3);
+            *dst++ = (lb & 0x1F) << 3;
         }
     }
 }
